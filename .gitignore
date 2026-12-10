@@ -1,0 +1,32 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.keystore
+
+# --- macOS / Xcode ---
+.DS_Store
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# --- Node tooling ---
+node_modules/
+npm-debug.log*
+
+# --- Roku build output ---
+out/
+*.zip
+
+# --- Supabase CLI ---
+Supabase/.temp/
+Supabase/.branches/
+
+# --- Editors ---
+.vscode/
+.idea/
