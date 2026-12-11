@@ -117,8 +117,12 @@ Verified live on 2026-12-10 against the project in `supabase/README.md`:
 register → code → claim → 18 slots → merge → `device_state` → unmerge restores
 the prior slot widgets → battery presence. The backend was then cleaned.
 
-The documentation site is live at
-https://kingyorkson.github.io/KG-iOS/ (GitHub Pages, `gh-pages` branch).
+The site and the CI build are live at https://kingyorkson.github.io/KG-iOS/.
+The `iOS and Pages` workflow builds an unsigned
+[`StandbySync.ipa`](https://kingyorkson.github.io/KG-iOS/StandbySync.ipa)
+(`com.kingglance.standbysync` 1.0.0, iOS 17+, iPhone + iPad, with the widget
+extension embedded) on every push to `main` and deploys it next to the site.
+The IPA is unsigned, so re-sign it before installing.
 
 Not verified on hardware yet: Roku screensaver launch argument and key-exit
 behavior, AirPlay external-display rendering, and Live Activities. Those need a
