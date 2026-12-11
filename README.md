@@ -80,10 +80,11 @@ For an OTA install, sign an archive, upload `StandbySync.ipa` next to
 ### Roku
 
 1. Enable developer mode: Home ×3, Up, Rewind ×2, Fast Forward ×2.
-2. Zip the **contents** of `roku-channel/` so `manifest` is at the zip root.
+2. Download the ready-made package from the Pages site, or zip the **contents** of
+   `roku-channel/` so `manifest` is at the zip root.
 3. Upload it in the Roku developer dashboard.
-4. Open the channel once to pair; set it as the screensaver in
-   Settings › Screensaver.
+4. Open the channel once; it registers and shows a six-digit PIN. Add it from the
+   phone, then set it as the screensaver in Settings › Screensaver.
 
 ### Cloud
 

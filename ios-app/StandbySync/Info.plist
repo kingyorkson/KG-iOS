@@ -44,7 +44,7 @@
     </array>
 
     <key>NSLocalNetworkUsageDescription</key>
-    <string>StandbySync looks for Roku TVs on your Wi-Fi so you can pair them and send your layout.</string>
+    <string>StandbySync checks that your paired Roku is reachable on your Wi-Fi before sending battery readings.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Shows the battery level of connected game controllers on your Standby screen.</string>
 
