@@ -1,0 +1,20 @@
+{
+  "packs": [
+    {
+      "id": "com.standbygallery.neon-clock",
+      "name": "Neon Clock",
+      "author": "Standby Gallery",
+      "version": "1.0.0",
+      "description": "A large cyan clock with a date line and a single warm dot.",
+      "file": "neon-clock.standbypack"
+    },
+    {
+      "id": "com.standbygallery.desk",
+      "name": "Desk",
+      "author": "Standby Gallery",
+      "version": "1.0.0",
+      "description": "Weekday, date, phone battery and an editable label.",
+      "file": "desk.standbypack"
+    }
+  ]
+}

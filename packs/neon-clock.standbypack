@@ -1,0 +1,21 @@
+{
+  "format": "standbypack/1",
+  "id": "com.standbygallery.neon-clock",
+  "name": "Neon Clock",
+  "author": "Standby Gallery",
+  "version": "1.0.0",
+  "description": "A large cyan clock with a date line and a single warm dot.",
+  "background": "#070B14",
+  "widgets": [
+    {
+      "id": "neon",
+      "name": "Neon Clock",
+      "layers": [
+        { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "#0E1626", "radius": 0.08 },
+        { "id": "time", "type": "text", "x": 0.06, "y": 0.18, "w": 0.88, "h": 0.42, "text": "{{time.hm}}", "color": "#6EE7F9", "size": 0.34, "weight": "bold", "align": "center", "valign": "center" },
+        { "id": "date", "type": "text", "x": 0.06, "y": 0.64, "w": 0.88, "h": 0.14, "text": "{{date.weekday}} · {{date.short}}", "color": "#8FA3BF", "size": 0.09, "align": "center", "valign": "center" },
+        { "id": "dot", "type": "ellipse", "x": 0.46, "y": 0.86, "w": 0.08, "h": 0.08, "fill": "#F2C14E", "opacity": 0.9 }
+      ]
+    }
+  ]
+}
