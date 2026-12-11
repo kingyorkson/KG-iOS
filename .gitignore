@@ -24,8 +24,11 @@ out/
 *.zip
 
 # --- Supabase CLI ---
-Supabase/.temp/
-Supabase/.branches/
+supabase/.temp/
+supabase/.branches/
+
+# --- Roku dev exports ---
+roku-channel/out/
 
 # --- Editors ---
 .vscode/

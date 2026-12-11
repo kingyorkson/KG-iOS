@@ -1,0 +1,23 @@
+{
+  "format": "standbypack/1",
+  "id": "com.standbygallery.desk",
+  "name": "Desk",
+  "author": "Standby Gallery",
+  "version": "1.0.0",
+  "description": "Weekday, date, phone battery and an editable label.",
+  "background": "#101820",
+  "widgets": [
+    {
+      "id": "desk",
+      "name": "Desk Card",
+      "layers": [
+        { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 1, "h": 1, "fill": "#16212B", "radius": 0.06 },
+        { "id": "weekday", "type": "text", "x": 0.07, "y": 0.07, "w": 0.86, "h": 0.1, "text": "{{date.weekday}}", "color": "#F2C14E", "size": 0.072, "weight": "semibold" },
+        { "id": "date", "type": "text", "x": 0.07, "y": 0.21, "w": 0.86, "h": 0.2, "text": "{{date.month}} {{date.day}}", "color": "#E8EEF8", "size": 0.15, "weight": "bold" },
+        { "id": "rule", "type": "line", "x": 0.07, "y": 0.5, "w": 0.86, "h": 0.006, "fill": "#2B3B4E" },
+        { "id": "battery", "type": "text", "x": 0.07, "y": 0.56, "w": 0.86, "h": 0.12, "text": "Battery {{battery.phone}}", "color": "#8FA3BF", "size": 0.072 },
+        { "id": "label", "type": "text", "x": 0.07, "y": 0.73, "w": 0.86, "h": 0.18, "text": "{{label}}", "color": "#3DDC97", "size": 0.125, "weight": "semibold" }
+      ]
+    }
+  ]
+}

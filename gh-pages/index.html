@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StandbySync — your layout, live on the big screen</title>
+  <meta name="description" content="StandbySync turns an iPhone or iPad and a Roku into a shared standby display: layouts, packs, AirPlay and battery, synced through Supabase.">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <a class="brand" href="./"><img src="icon.png" alt=""> StandbySync</a>
+    <a href="#install">Install</a>
+    <a href="#roku">Roku</a>
+    <a href="#packs">Packs</a>
+    <a href="packs/format.html">Format</a>
+    <a href="https://github.com/kingyorkson/KG-iOS">GitHub</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Your layout,<br>live on the big screen.</h1>
+      <p class="lead">
+        StandbySync pairs an iPhone or iPad with a Roku. Build a grid of clocks, batteries
+        and your own widget packs, choose a group, and let the TV take over while your phone
+        stays a real-time touch editor.
+      </p>
+      <div class="buttons">
+        <a class="btn primary" href="itms-services://?action=download-manifest&amp;url=https://kingyorkson.github.io/KG-iOS/install.plist">
+          Install on iPhone
+        </a>
+        <a class="btn ghost" href="https://github.com/kingyorkson/KG-iOS">Build from source</a>
+      </div>
+      <p style="color:var(--faint);font-size:.82rem;margin-top:16px">
+        OTA install needs a signed .ipa. For local builds, open <code>ios-app/project.yml</code>
+        with XcodeGen and run on your own device.
+      </p>
+    </div>
+    <div class="art">
+      <img src="icon.png" alt="StandbySync app icon">
+    </div>
+  </header>
+
+  <section id="install">
+    <h2>Install the phone app</h2>
+    <p class="sub">One project, two targets: the app and the Live Activity widget extension.</p>
+    <ol class="steps">
+      <li>
+        <div>
+          <strong>Build with XcodeGen</strong>
+          <span><code>cd ios-app &amp;&amp; xcodegen generate &amp;&amp; open StandbySync.xcodeproj</code></span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <strong>Pick your team and bundle id</strong>
+          <span>Set a development team in Signing &amp; Capabilities. The default bundle id is <code>com.kingglance.standbysync</code>.</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <strong>Run on iPhone or iPad</strong>
+          <span>iOS 17 or later. Allow Local Network access — that is how the app finds a Roku and pings it before battery updates.</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <strong>Or install a signed build</strong>
+          <span>Upload a signed <code>StandbySync.ipa</code> next to <code>install.plist</code> and use the install button above.</span>
+        </div>
+      </li>
+    </ol>
+    <p class="note" style="margin-top:18px">
+      Live Activities need your own Apple Developer team. The app falls back to a
+      local notification with Accept and Deny when Live Activities are off.
+      Accounts use Supabase anonymous auth for now; email magic links and Sign in
+      with Apple can be added when the provider keys are configured.
+    </p>
+  </section>
+
+  <section id="roku">
+    <h2>Roku channel and screensaver</h2>
+    <p class="sub">One sideloaded package is both the home-screen channel and the system screensaver. Both read the same registry, so pairing survives a reboot.</p>
+    <div class="grid two">
+      <div class="card">
+        <span class="kicker">Pairing</span>
+        <h3>One tap on the same Wi-Fi</h3>
+        <p>The TV registers with Supabase, shows a six-digit code and broadcasts its serial through Roku ECP. The phone reads that serial locally, then claims the TV in the shared room.</p>
+      </div>
+      <div class="card">
+        <span class="kicker">Screensaver</span>
+        <h3>Same layout, no chrome</h3>
+        <p>The screensaver reuses the exact renderer and cached state. No video, no audio; any remote key exits. The layout is fetched in the background so there is no blank loading screen.</p>
+      </div>
+      <div class="card">
+        <span class="kicker">Sync</span>
+        <h3>Plain HTTP to Supabase</h3>
+        <p>The channel signs in anonymously and polls one <code>device_state()</code> RPC. No web SDK, no WebSockets, no webserver running on the Roku.</p>
+      </div>
+      <div class="card">
+        <span class="kicker">Battery</span>
+        <h3>Only while the TV is home</h3>
+        <p>The phone pings <code>http://&lt;roku-ip&gt;:8060/query/device-info</code> before each push. The TV hides any reading older than two minutes.</p>
+      </div>
+    </div>
+    <ol class="steps" style="margin-top:22px">
+      <li>
+        <div>
+          <strong>Enable developer mode on the Roku</strong>
+          <span>Home three times, Up, Rewind, Rewind, Fast Forward, Fast Forward, on the remote.</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <strong>Zip the channel folder</strong>
+          <span>Zip the <em>contents</em> of <code>roku-channel/</code> (manifest at the root), then upload it in the developer dashboard.</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <strong>Set it as the screensaver</strong>
+          <span>Settings › Screensaver on the Roku, or Home › Settings › Theme › Screensaver.</span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="packs">
+    <h2>Widget packs</h2>
+    <p class="sub">A <code>.standbypack</code> is a small JSON document of layered shapes and text. Tapping one in Safari opens StandbySync and installs it.</p>
+
+    <div class="pack-row">
+      <div class="meta">
+        <strong>Neon Clock</strong>
+        <span>Big cyan time, date line, warm dot. One widget, four layers.</span>
+      </div>
+      <span class="tag">1.0.0</span>
+      <a class="btn ghost" href="packs/neon-clock.standbypack" download>Download</a>
+    </div>
+
+    <div class="pack-row">
+      <div class="meta">
+        <strong>Desk</strong>
+        <span>Weekday, date, phone battery, editable label.</span>
+      </div>
+      <span class="tag">1.0.0</span>
+      <a class="btn ghost" href="packs/desk.standbypack" download>Download</a>
+    </div>
+
+    <div class="buttons" style="margin-top:18px">
+      <a class="btn ghost" href="packs/format.html">Read the format</a>
+      <a class="btn ghost" href="packs/index.json">packs/index.json</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>What is in the box</h2>
+    <div class="grid three">
+      <div class="card">
+        <h3>Phone editor</h3>
+        <p>6 × 3 default grid, pinch to zoom and pan, tap slots to select, merge a rectangle into one widget, unmerge to restore the original widgets.</p>
+      </div>
+      <div class="card">
+        <h3>Groups</h3>
+        <p>One group is assigned automatically. With two or more, the app asks which group a newly paired TV should show.</p>
+      </div>
+      <div class="card">
+        <h3>Supabase</h3>
+        <p>Anonymous TV identity, RLS on every table, one RPC contract for state and pairing. The publishable key is safe to ship.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>StandbySync · King Glance</span>
+    <span><a href="https://github.com/kingyorkson/KG-iOS">Source</a> · <a href="packs/format.html">Pack format</a></span>
+  </footer>
+
+</div>
+</body>
+</html>
