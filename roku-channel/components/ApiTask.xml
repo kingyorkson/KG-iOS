@@ -5,4 +5,8 @@
         <field id="response" type="assocarray" />
     </interface>
     <script type="text/brightscript" uri="ApiTask.brs" />
+    <script type="text/brightscript" uri="pkg:/source/config.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/net.brs" />
+    <script type="text/brightscript" uri="pkg:/source/api.brs" />
 </component>

@@ -5,6 +5,11 @@
         <field id="exitRequested" type="boolean" value="false" />
     </interface>
     <script type="text/brightscript" uri="MainScene.brs" />
+    <script type="text/brightscript" uri="pkg:/source/config.brs" />
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/net.brs" />
+    <script type="text/brightscript" uri="pkg:/source/api.brs" />
     <children>
         <Group id="board" />
         <Group id="chrome" />

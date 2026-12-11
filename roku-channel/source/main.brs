@@ -8,14 +8,21 @@ sub Main(args as dynamic)
         if args.screensaver <> invalid then mode = "screensaver"
     end if
 
+    print "[StandbySync] launch mode="; mode
+
     screen = CreateObject("roSGScreen")
     m.port = CreateObject("roMessagePort")
     screen.SetMessagePort(m.port)
 
     scene = screen.CreateScene("MainScene")
-    scene.mode = mode
+    print "[StandbySync] scene created"
+
+    ' Show first, then hand the mode to the scene. If startup code ever throws,
+    ' the screen is already visible instead of leaving the Roku on its splash.
     scene.observeField("exitRequested", m.port)
     screen.Show()
+    print "[StandbySync] screen shown"
+    scene.mode = mode
 
     while true
         msg = wait(0, m.port)

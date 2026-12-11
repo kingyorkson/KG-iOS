@@ -2,6 +2,7 @@
 ' the only differences are chrome and the pairing screen.
 
 sub init()
+    print "[StandbySync] MainScene.init"
     m.board = m.top.findNode("board")
     m.chrome = m.top.findNode("chrome")
     m.dynamic = []
@@ -12,6 +13,11 @@ sub init()
     m.busy = false
     m.started = false
     m.store = storeOpen()
+
+    ' backgroundColor only applies when there is no background image URI, so
+    ' clear it explicitly and paint the base colour before the first frame.
+    m.top.backgroundURI = ""
+    m.top.backgroundColor = &h0B1220FF
 
     m.timer = CreateObject("roSGNode", "Timer")
     m.timer.duration = 1
@@ -38,6 +44,7 @@ sub startup()
     m.mode = m.top.mode
     if m.mode = "" then m.mode = "channel"
     if m.mode = "screensaver" then m.top.setFocus(true)
+    print "[StandbySync] startup mode="; m.mode
 
     cached = storeGetJson(m.store, "last_state")
     if cached <> invalid then
@@ -46,6 +53,10 @@ sub startup()
         ' Never show an empty screen on the first screensaver launch before the
         ' first network reply arrives.
         renderIdleClock()
+    else
+        ' Give the channel something on screen immediately, before the first
+        ' network round trip finishes.
+        renderWaiting()
     end if
 
     bootstrap()
@@ -74,6 +85,7 @@ sub onBootstrap(evt as object)
     if resp = invalid then return
 
     if not resp.ok then
+        print "[StandbySync] bootstrap failed: "; resp.error
         if m.mode <> "screensaver" then showStatus("Can't reach StandbySync — retrying")
         return
     end if
@@ -133,13 +145,13 @@ sub renderState(state as object)
 
     if hasGroup then
         theme = state.group.theme
-        bg = &h0B1220
+        bg = &h0B1220FF
         if theme <> invalid and theme.bg <> invalid then bg = hexColor(theme.bg, bg)
         m.top.backgroundColor = bg
         renderGroup(state)
         if m.mode <> "screensaver" then showStatus("")
     else
-        m.top.backgroundColor = &h0B1220
+        m.top.backgroundColor = &h0B1220FF
         if m.mode = "screensaver" then
             renderIdleClock()
         else
@@ -209,7 +221,7 @@ sub renderCell(cell as object, x as float, y as float, w as float, h as float, c
 
     ' Older or hand-written widgets: plain clock fallback.
     if widget.widget <> invalid and widget.widget = "clock" then
-        lbl = makeLabel("{{time.hm}}", x, y, w, h, h * 0.5, &hE8EEF8, "center", "center", true)
+        lbl = makeLabel("{{time.hm}}", x, y, w, h, h * 0.5, &hE8EEF8FF, "center", "center", true)
         m.board.appendChild(lbl)
         m.dynamic.Push({ node: lbl, template: "{{time.hm}}", ctx: local })
         return
@@ -217,7 +229,7 @@ sub renderCell(cell as object, x as float, y as float, w as float, h as float, c
 
     title = "Widget"
     if widget.name <> invalid then title = widget.name
-    m.board.appendChild(makeLabel(title, x, y, w, h, h * 0.14, &h8FA3BF, "center", "center", false))
+    m.board.appendChild(makeLabel(title, x, y, w, h, h * 0.14, &h8FA3BFFF, "center", "center", false))
 end sub
 
 sub renderLayers(layers as object, x as float, y as float, w as float, h as float, ctx as object)
@@ -232,7 +244,7 @@ sub renderLayers(layers as object, x as float, y as float, w as float, h as floa
             rect = CreateObject("roSGNode", "Rectangle")
             rect.width = lw
             rect.height = lh
-            rect.color = hexColor(layer.fill, &h162033)
+            rect.color = hexColor(layer.fill, &h162033FF)
             rect.translation = [lx, ly]
             m.board.appendChild(rect)
         else if ltype = "text" then
@@ -241,7 +253,7 @@ sub renderLayers(layers as object, x as float, y as float, w as float, h as floa
             px = asFloat(layer.size, 0.12) * h
             bold = (layer.weight = "bold" or layer.weight = "semibold")
             lbl = makeLabel(substitute(template, ctx), lx, ly, lw, lh, px,
-                             hexColor(layer.color, &hE8EEF8),
+                             hexColor(layer.color, &hE8EEF8FF),
                              asString(layer.align, "left"),
                              asString(layer.valign, "center"), bold)
             m.board.appendChild(lbl)
@@ -270,11 +282,11 @@ sub renderBattery(widget as object, x as float, y as float, w as float, h as flo
     title = "Battery"
     if widget.config <> invalid and widget.config.title <> invalid then title = widget.config.title
 
-    m.board.appendChild(makeLabel(title, x + 12, y + 6, w - 24, h * 0.16, h * 0.09, &h8FA3BF, "left", "top", false))
+    m.board.appendChild(makeLabel(title, x + 12, y + 6, w - 24, h * 0.16, h * 0.09, &h8FA3BFFF, "left", "top", false))
 
     if battery.Count() = 0 then
         m.board.appendChild(makeLabel("No devices on Wi-Fi", x + 12, y + (h * 0.45), w - 24, h * 0.3,
-                                      h * 0.1, &h5C6F8A, "left", "center", false))
+                                      h * 0.1, &h5C6F8AFF, "left", "center", false))
         return
     end if
 
@@ -291,16 +303,16 @@ sub renderBattery(widget as object, x as float, y as float, w as float, h as flo
         if b.charging = true then suffix = "% +"
 
         m.board.appendChild(makeLabel(label, x + 12, ry, (w - 24) * 0.62, rowH * 0.8,
-                                      rowH * 0.42, &hE8EEF8, "left", "center", false))
+                                      rowH * 0.42, &hE8EEF8FF, "left", "center", false))
         m.board.appendChild(makeLabel(level.ToStr() + suffix, x + (w * 0.55), ry, (w * 0.42) - 12, rowH * 0.8,
-                                      rowH * 0.42, &hE8EEF8, "right", "center", true))
+                                      rowH * 0.42, &hE8EEF8FF, "right", "center", true))
 
         barY = ry + (rowH * 0.74)
         barW = (w - 24) * 0.92
         bg = CreateObject("roSGNode", "Rectangle")
         bg.width = barW
         bg.height = rowH * 0.07
-        bg.color = &h1D2A3E
+        bg.color = &h1D2A3EFF
         bg.translation = [x + 12, barY]
         m.board.appendChild(bg)
 
@@ -308,11 +320,11 @@ sub renderBattery(widget as object, x as float, y as float, w as float, h as flo
         fill.width = barW * (level / 100.0)
         fill.height = rowH * 0.07
         if level > 50 then
-            fill.color = &h3DDC97
+            fill.color = &h3DDC97FF
         else if level > 20 then
-            fill.color = &hF2C14E
+            fill.color = &hF2C14EFF
         else
-            fill.color = &hF26D6D
+            fill.color = &hF26D6DFF
         end if
         fill.translation = [x + 12, barY]
         m.board.appendChild(fill)
@@ -323,20 +335,20 @@ sub renderWaiting()
     cx = 0.0
     w = 1920.0
 
-    m.board.appendChild(makeLabel("StandbySync", cx, 300, w, 90, 78, &hE8EEF8, "center", "center", true))
+    m.board.appendChild(makeLabel("StandbySync", cx, 300, w, 90, 78, &hE8EEF8FF, "center", "center", true))
     m.board.appendChild(makeLabel("Open the iPhone app and tap Add Device", cx, 400, w, 44, 34,
-                                  &h8FA3BF, "center", "center", false))
+                                  &h8FA3BFFF, "center", "center", false))
 
     if m.code <> "" then
-        m.board.appendChild(makeLabel(m.code, cx, 490, w, 150, 130, &hF2C14E, "center", "center", true))
-        m.board.appendChild(makeLabel("Room " + m.room, cx, 650, w, 40, 28, &h5C6F8A, "center", "center", false))
+        m.board.appendChild(makeLabel(m.code, cx, 490, w, 150, 130, &hF2C14EFF, "center", "center", true))
+        m.board.appendChild(makeLabel("Room " + m.room, cx, 650, w, 40, 28, &h5C6F8AFF, "center", "center", false))
     end if
 
-    m.board.appendChild(makeLabel("standbysync", cx, 1000, w, 30, 22, &h34445C, "center", "center", false))
+    m.board.appendChild(makeLabel("standbysync", cx, 1000, w, 30, 22, &h34445CFF, "center", "center", false))
 end sub
 
 sub renderIdleClock()
-    lbl = makeLabel("{{time.hm}}", 0, 340, 1920, 300, 220, &hE8EEF8, "center", "center", true)
+    lbl = makeLabel("{{time.hm}}", 0, 340, 1920, 300, 220, &hE8EEF8FF, "center", "center", true)
     m.board.appendChild(lbl)
     m.dynamic.Push({ node: lbl, template: "{{time.hm}}", ctx: { parts: clockParts(), battery: invalid, groupName: "", label: "" } })
 end sub
@@ -344,7 +356,7 @@ end sub
 sub showStatus(text as string)
     m.chrome.removeChildren(0)
     if text = "" then return
-    m.chrome.appendChild(makeLabel(text, 0, 1040, 1920, 30, 20, &h5C6F8A, "center", "center", false))
+    m.chrome.appendChild(makeLabel(text, 0, 1040, 1920, 30, 20, &h5C6F8AFF, "center", "center", false))
 end sub
 
 sub onTick()

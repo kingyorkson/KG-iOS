@@ -9,5 +9,5 @@ function supaKey() as string
 end function
 
 function appVersion() as string
-    return "1.0.0"
+    return "1.0.1"
 end function

@@ -108,7 +108,9 @@ function hexColor(value as string, fallback as integer) as integer
     g = hexToInt(v.Mid(2, 2))
     b = hexToInt(v.Mid(4, 2))
     if r < 0 or g < 0 or b < 0 then return fallback
-    return (r * 65536) + (g * 256) + b
+    ' Roku colors are 32-bit RGBA (0xRRGGBBAA). Pack/theme hex strings only
+    ' carry RGB, so force a fully opaque alpha byte.
+    return (r << 24) or (g << 16) or (b << 8) or 255
 end function
 
 function hexToInt(pair as string) as integer
