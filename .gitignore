@@ -22,6 +22,8 @@ npm-debug.log*
 # --- Roku build output ---
 out/
 *.zip
+# The downloadable Roku package published with the Pages site is checked in.
+!gh-pages/StandbySync-roku-*.zip
 
 # --- iOS build output ---
 *.ipa
