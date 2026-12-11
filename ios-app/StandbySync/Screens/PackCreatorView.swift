@@ -415,4 +415,12 @@ private struct LayerEditor: View {
             set: { layer[keyPath: keyPath] = $0 }
         )
     }
+
+    private func doubleBinding(_ keyPath: WritableKeyPath<Layer, Double>,
+                               fallback: Double) -> Binding<Double> {
+        Binding(
+            get: { layer[keyPath: keyPath] },
+            set: { layer[keyPath: keyPath] = $0 }
+        )
+    }
 }
