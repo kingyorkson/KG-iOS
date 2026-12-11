@@ -93,11 +93,34 @@ anonymous sign-ins, then put the publishable URL/key into
 `ios-app/StandbySync/API.swift` and `roku-channel/source/config.brs` if you use
 your own project.
 
+### Web
+
+The distribution site is published from the `gh-pages` branch:
+
+**https://kingyorkson.github.io/KG-iOS/**
+
+To republish after editing `gh-pages/`, push the folder to that branch (a
+temporary orphan checkout works without `git subtree`):
+
+```bash
+rm -rf /tmp/ss-pages && mkdir -p /tmp/ss-pages
+cp -a gh-pages/. /tmp/ss-pages/
+cd /tmp/ss-pages && git init -b gh-pages
+git add -A && git commit -m "StandbySync site"
+git push https://github.com/kingyorkson/KG-iOS.git HEAD:refs/heads/gh-pages --force
+```
+
+Then keep the Pages source on `gh-pages` / `/`. The site includes the OTA
+manifest, sample packs and the public pack format reference.
+
 ## Status
 
 Verified live on 2026-12-10 against the project in `supabase/README.md`:
 register → code → claim → 18 slots → merge → `device_state` → unmerge restores
 the prior slot widgets → battery presence. The backend was then cleaned.
+
+The documentation site is live at
+https://kingyorkson.github.io/KG-iOS/ (GitHub Pages, `gh-pages` branch).
 
 Not verified on hardware yet: Roku screensaver launch argument and key-exit
 behavior, AirPlay external-display rendering, and Live Activities. Those need a
