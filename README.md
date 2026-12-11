@@ -93,25 +93,23 @@ anonymous sign-ins, then put the publishable URL/key into
 `ios-app/StandbySync/API.swift` and `roku-channel/source/config.brs` if you use
 your own project.
 
-### Web
+### Web and CI
 
-The distribution site is published from the `gh-pages` branch:
+`.github/workflows/ios.yml` builds the app on a macOS runner, packages
+`StandbySync.ipa`, uploads it as a workflow artifact, then deploys
+`gh-pages/` plus the IPA to GitHub Pages:
 
-**https://kingyorkson.github.io/KG-iOS/**
+**https://kingyorkson.github.io/KG-iOS/** · IPA:
+**https://kingyorkson.github.io/KG-iOS/StandbySync.ipa**
 
-To republish after editing `gh-pages/`, push the folder to that branch (a
-temporary orphan checkout works without `git subtree`):
+Pages is configured to deploy from GitHub Actions, not from a branch. Trigger a
+build by pushing to `main` or running the **iOS and Pages** workflow manually.
+The CI IPA is unsigned — re-sign it with AltStore, Sideloadly or Xcode before
+installing. `gh-pages/install.plist` is kept for a signed build.
 
-```bash
-rm -rf /tmp/ss-pages && mkdir -p /tmp/ss-pages
-cp -a gh-pages/. /tmp/ss-pages/
-cd /tmp/ss-pages && git init -b gh-pages
-git add -A && git commit -m "StandbySync site"
-git push https://github.com/kingyorkson/KG-iOS.git HEAD:refs/heads/gh-pages --force
-```
-
-Then keep the Pages source on `gh-pages` / `/`. The site includes the OTA
-manifest, sample packs and the public pack format reference.
+The workflow needs no secrets for the unsigned build. It uses the standard
+`macos-15` runner, Homebrew's XcodeGen and `xcodebuild` with code signing
+disabled.
 
 ## Status
 

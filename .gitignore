@@ -23,6 +23,10 @@ npm-debug.log*
 out/
 *.zip
 
+# --- iOS build output ---
+*.ipa
+_site/
+
 # --- Supabase CLI ---
 supabase/.temp/
 supabase/.branches/

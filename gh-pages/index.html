@@ -31,14 +31,15 @@
         stays a real-time touch editor.
       </p>
       <div class="buttons">
-        <a class="btn primary" href="itms-services://?action=download-manifest&amp;url=https://kingyorkson.github.io/KG-iOS/install.plist">
-          Install on iPhone
+        <a class="btn primary" href="StandbySync.ipa" download>
+          Download StandbySync.ipa
         </a>
         <a class="btn ghost" href="https://github.com/kingyorkson/KG-iOS">Build from source</a>
       </div>
       <p style="color:var(--faint);font-size:.82rem;margin-top:16px">
-        OTA install needs a signed .ipa. For local builds, open <code>ios-app/project.yml</code>
-        with XcodeGen and run on your own device.
+        Built by GitHub Actions on every push. The CI build is unsigned, so
+        re-sign it with AltStore, Sideloadly or Xcode before installing. For a
+        local build, open <code>ios-app/project.yml</code> with XcodeGen.
       </p>
     </div>
     <div class="art">
@@ -70,16 +71,20 @@
       </li>
       <li>
         <div>
-          <strong>Or install a signed build</strong>
-          <span>Upload a signed <code>StandbySync.ipa</code> next to <code>install.plist</code> and use the install button above.</span>
+          <strong>Or grab the CI build</strong>
+          <span>GitHub Actions builds an unsigned <code>StandbySync.ipa</code> on every push and publishes it beside this page. Re-sign it with AltStore, Sideloadly or Xcode.</span>
         </div>
       </li>
     </ol>
     <p class="note" style="margin-top:18px">
-      Live Activities need your own Apple Developer team. The app falls back to a
-      local notification with Accept and Deny when Live Activities are off.
-      Accounts use Supabase anonymous auth for now; email magic links and Sign in
-      with Apple can be added when the provider keys are configured.
+      The CI <code>.ipa</code> is unsigned, so iOS will not install it directly
+      with <code>itms-services</code>. Sign it with your Apple developer team or a
+      sideloading tool first. Once you publish a signed IPA, the OTA manifest at
+      <a href="install.plist">install.plist</a> can install it over the air.
+      Live Activities need your own Apple Developer team; the app falls back to a
+      local notification with Accept and Deny when they are off. Accounts use
+      Supabase anonymous auth for now; email magic links and Sign in with Apple
+      can be added when the provider keys are configured.
     </p>
   </section>
 
