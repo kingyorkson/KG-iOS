@@ -60,12 +60,13 @@ hides the status line, and exits on any key through `MainScene.onKeyEvent` →
 
 ## Pairing and sync
 
-1. `register_device(p_platform:"roku", p_name, p_model, p_serial, p_firmware)` —
-   creates or refreshes this TV's row, rotates its six-digit code and returns the
-   shared room code.
-2. The phone discovers the TV on the LAN by reading
-   `http://<roku-ip>:8060/query/device-info`, then calls
-   `claim_device_by_serial(p_serial)` (or `claim_pairing_code` from the screen).
+1. `register_device(p_platform:"roku", p_name, p_model, p_serial, p_ip, p_firmware)`
+   — creates or refreshes this TV's row, rotates its six-digit PIN and returns the
+   shared room code. `p_ip` lets the phone ping the TV before pushing battery data.
+2. The phone calls `pending_pairing_requests()` and shows every unpaired Roku seen
+   in the last two minutes as a live pairing request. Tapping one closes the list
+   and opens the PIN sheet; the phone then calls
+   `claim_pairing_request(p_device, p_code)` with the six digits shown on the TV.
 3. The TV polls `device_state()` every 10 seconds. The RPC updates `last_seen_at`
    and returns `{paired, device, group, cells, battery}` in one shot.
 
@@ -73,12 +74,13 @@ hides the status line, and exits on any key through `MainScene.onKeyEvent` →
 shows a stale phone reading.
 
 The serial is read from the Roku's own ECP endpoint on its LAN IP (via
-`roDeviceInfo.GetIPAddrs()`), falling back to `GetChannelClientId()`. One-tap
-pairing needs the LAN serial to match what the phone reads.
+`roDeviceInfo.GetIPAddrs()`), falling back to `GetChannelClientId()`. The same IP
+is registered so the phone can confirm the TV is still reachable.
 
-While a code is live the TV only polls, so the digits on screen are stable. The
-poller re-registers after a network failure or shortly before the ten-minute code
-expiry; that rotates the code and redraws it.
+While a PIN is live the TV only polls, so the digits on screen are stable. The
+poller re-registers after a network failure or shortly before the ten-minute PIN
+expiry; that rotates the PIN and redraws it. After pairing, the TV shows
+"This TV is paired" until a group is assigned.
 
 ## Renderer
 

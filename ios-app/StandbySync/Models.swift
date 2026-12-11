@@ -155,6 +155,38 @@ struct PairedDevice: Codable, Identifiable, Hashable {
     }
 }
 
+/// A TV that has registered itself and is showing a pairing PIN. These rows come
+/// from `pending_pairing_requests()` and refresh while the Add device sheet is open.
+struct PairingRequest: Codable, Identifiable, Hashable {
+    var deviceId: UUID
+    var deviceName: String
+    var model: String?
+    var platform: String
+    var roomCode: String?
+    var lanIp: String?
+    var firstSeen: String?
+    var lastSeenAt: String?
+
+    var id: UUID { deviceId }
+
+    var secondsAgo: Int? {
+        guard let lastSeenAt, let date = DateParser.date(from: lastSeenAt) else { return nil }
+        return max(0, Int(Date().timeIntervalSince(date)))
+    }
+
+    var seenText: String {
+        guard let secondsAgo else { return "just now" }
+        if secondsAgo < 10 { return "just now" }
+        if secondsAgo < 60 { return "\(secondsAgo)s ago" }
+        return "\(secondsAgo / 60)m ago"
+    }
+
+    var displayModel: String {
+        if let model, !model.isEmpty { return model }
+        return "Roku"
+    }
+}
+
 struct BatteryReport: Codable, Identifiable, Hashable {
     var id: UUID?
     var label: String

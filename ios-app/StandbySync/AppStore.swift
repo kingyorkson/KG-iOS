@@ -51,8 +51,8 @@ final class AppStore: ObservableObject {
     @Published var zoom: CGFloat = 1
     @Published var pan: CGSize = .zero
 
-    @Published var discovered: [DiscoveredRoku] = []
-    @Published var isScanning = false
+    @Published var pairingRequests: [PairingRequest] = []
+    @Published var pairingRequestsError: String?
 
     @Published var airplaySetting: AirPlaySetting {
         didSet { defaults.set(airplaySetting.rawValue, forKey: "ss.airplay") }
@@ -249,28 +249,42 @@ final class AppStore: ObservableObject {
 
     // MARK: - Devices
 
-    func scanForRokus() async {
-        isScanning = true
-        defer { isScanning = false }
-        discovered = await RokuDiscovery.scan()
-        if discovered.isEmpty {
-            toast = "No Roku found on this Wi-Fi. Make sure the TV is on the Home screen."
+    /// TVs that have registered and are waiting for a PIN. Polled while the
+    /// Add device sheet is open; the Roku heartbeats device_state() every 10s.
+    func refreshPairingRequests() async {
+        do {
+            let found: [PairingRequest] = try await api.rpc("pending_pairing_requests")
+            pairingRequests = found
+            pairingRequestsError = nil
+        } catch {
+            pairingRequestsError = error.localizedDescription
         }
     }
 
-    func pair(_ roku: DiscoveredRoku) async {
+    /// Completes the second step of the Add device flow with the PIN shown on
+    /// the TV. The device id is sent too, so a code from one TV cannot claim
+    /// another waiting TV.
+    func pair(request: PairingRequest, code: String) async -> Bool {
         errorMessage = nil
         do {
-            try await api.rpcVoid("claim_device_by_serial", ["p_serial": roku.serial])
+            try await api.rpcVoid("claim_pairing_request", [
+                "p_device": request.deviceId.uuidString,
+                "p_code": code
+            ])
+            pairingRequests.removeAll { $0.deviceId == request.deviceId }
             await reloadAll()
-            if let device = devices.first(where: { $0.serial == roku.serial }) {
-                await setLanIP(device, ip: roku.ip)
-            }
-            await assignIfPossible()
-            toast = "Paired with \(roku.name)"
+            toast = "\(request.deviceName) is ready"
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
+    }
+
+    /// Called after the PIN sheet closes so the group chooser is not presented
+    /// while the sheet is still dismissing.
+    func finalizePairing() async {
+        await assignIfPossible()
     }
 
     func pair(code: String) async {

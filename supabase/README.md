@@ -9,9 +9,10 @@ its own anonymous user and calls one read RPC.
 
 ```
 Roku (anonymous auth)                     iPhone / iPad (anonymous today)
-  register_device() -> 6-digit code
-  device_state() every 10s  <──┐          standby_groups / grid_cells
-  claim by phone ──────────────┴────────► devices.owner_id, assigned_group_id
+  register_device() -> 6-digit PIN
+  device_state() every 10s  <──┐          pending_pairing_requests()
+  claim_pairing_request() ─────┴────────► devices.owner_id, assigned_group_id
+                                           standby_groups / grid_cells
                                            battery_reports, widget_packs
 ```
 
@@ -25,6 +26,7 @@ Append-only. Apply in order; never edit an applied file.
 | `0002_housekeeping.sql` | stale-device pruning helper |
 | `0003_standbysync.sql` | v2 grid model, RPCs, battery, packs; drops v1 content tables |
 | `0004_widget_pack_owner_default.sql` | `widget_packs.owner_id` defaults to `auth.uid()` |
+| `0005_pairing_requests.sql` | live pairing request list and PIN-verified claim RPC |
 
 Apply with the Management API (the CLI is not installed here):
 
@@ -66,8 +68,10 @@ All are `security definer` and validate ownership.
 | call | caller | returns |
 |---|---|---|
 | `register_device(p_platform, p_name, p_model, p_serial, p_ip, p_firmware)` | TV | `device_id, code, expires_at, room_code`; rotates the code |
-| `claim_pairing_code(p_code)` | phone | `device_id, device_name, platform, assigned_group_id, group_count` |
-| `claim_device_by_serial(p_serial)` | phone | same shape; only unpaired devices seen in the last 5 minutes |
+| `pending_pairing_requests()` | phone | unpaired Rokus seen in the last 2 minutes: `device_id, device_name, model, platform, room_code, lan_ip, first_seen, last_seen_at` |
+| `claim_pairing_request(p_device, p_code)` | phone | same shape as `claim_pairing_code`; verifies the PIN belongs to that specific TV |
+| `claim_pairing_code(p_code)` | phone | `device_id, device_name, platform, assigned_group_id, group_count` (legacy deep link) |
+| `claim_device_by_serial(p_serial)` | phone | same shape; retained for older clients, not used by the current app |
 | `device_state()` | TV | `{paired, device, group, cells, battery}` |
 | `merge_cells(p_group, p_cells, p_widget)` | phone | void |
 | `unmerge_cell(p_anchor, p_widget)` | phone | void |
@@ -78,9 +82,10 @@ All are `security definer` and validate ownership.
 cells ordered by `(r, c)`, and includes only battery rows younger than two
 minutes. Battery objects use the key `controller` for the controller type.
 
-`claim_device_by_serial` is what makes one-tap pairing safe: the phone has
-already read the serial over the LAN, and the RPC only trusts a recent,
-unpaired row.
+`pending_pairing_requests()` never exposes a pairing code. Pairing still needs the
+six digits displayed on the TV, and `claim_pairing_request` checks the code is
+for the device the phone tapped. That keeps the "request found" list safe to show
+to any signed-in phone.
 
 ## Security model
 

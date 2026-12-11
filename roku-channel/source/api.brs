@@ -93,7 +93,7 @@ function localIP() as string
 end function
 
 function localDeviceInfo() as object
-    info = { serial: "", model: "", name: "" }
+    info = { serial: "", model: "", name: "", ip: localIP() }
 
     di = CreateObject("roDeviceInfo")
     info.model = di.GetModelDisplayName()
@@ -101,7 +101,7 @@ function localDeviceInfo() as object
 
     req = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
-    req.SetUrl("http://" + localIP() + ":8060/query/device-info")
+    req.SetUrl("http://" + info.ip + ":8060/query/device-info")
     req.SetMessagePort(port)
     req.SetRequest("GET")
     if req.AsyncGetToString() then
@@ -137,6 +137,7 @@ function apiBootstrap(store as object) as object
         p_name: info.name
         p_model: info.model
         p_serial: info.serial
+        p_ip: info.ip
         p_firmware: appVersion()
     }, store)
 

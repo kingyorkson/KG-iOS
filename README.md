@@ -43,9 +43,9 @@ inside those four.
   there before.
 - **Groups** — a group is one layout. One group is assigned automatically to a
   new TV; with two or more, the app asks which group that TV should show.
-- **One-tap pairing** — the TV registers with Supabase and shows a six-digit code
-  while broadcasting its serial through Roku ECP. The phone reads that serial on
-  the LAN and claims the TV. The code is the fallback.
+- **Pairing requests** — the TV registers with Supabase and shows a six-digit PIN.
+  The phone lists live requests from TVs that are waiting, then asks for that PIN
+  before claiming the device. The PIN never leaves the TV except in what you type.
 - **AirPlay external display** — the phone stays a zero-latency touch editor
   while the connected display renders the layout. Ask / Always allow / Never,
   with a local notification and a Live Activity carrying Accept and Deny.

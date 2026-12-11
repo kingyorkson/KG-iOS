@@ -3,6 +3,7 @@ import SwiftUI
 struct DevicesView: View {
     @EnvironmentObject private var store: AppStore
     @State private var showPairing = false
+    @State private var didPair = false
 
     var body: some View {
         NavigationStack {
@@ -13,7 +14,7 @@ struct DevicesView: View {
                             Text("No TVs paired yet")
                                 .font(.headline)
                                 .foregroundStyle(SSTheme.text)
-                            Text("Start the StandbySync channel on your Roku, then tap Add device. StandbySync finds the TV on your Wi-Fi and pairs it in one tap.")
+                            Text("Start the StandbySync channel on your Roku. It appears here as a pairing request, then you enter the PIN shown on the TV.")
                                 .font(.subheadline)
                                 .foregroundStyle(SSTheme.dim)
                         }
@@ -49,8 +50,15 @@ struct DevicesView: View {
             .scrollContentBackground(.hidden)
             .background(SSTheme.bg.ignoresSafeArea())
             .navigationTitle("My Devices")
-            .sheet(isPresented: $showPairing) {
-                PairingView()
+            .sheet(isPresented: $showPairing, onDismiss: {
+                guard didPair else { return }
+                didPair = false
+                Task { await store.finalizePairing() }
+            }) {
+                AddDeviceSheet {
+                    didPair = true
+                    showPairing = false
+                }
             }
             .sheet(item: $store.pendingGroupChoice) { device in
                 GroupChoiceView(device: device)
@@ -181,139 +189,253 @@ struct GroupChoiceView: View {
     }
 }
 
-struct PairingView: View {
-    @EnvironmentObject private var store: AppStore
-    @Environment(\.dismiss) private var dismiss
+/// The Add device flow: step 1 lists live pairing requests, step 2 asks for the
+/// PIN shown on the chosen TV. The second step is pushed inside the same sheet,
+/// so the request list slides away like a closed menu and Back returns to it.
+struct AddDeviceSheet: View {
+    var onPaired: () -> Void
 
-    @State private var code = ""
-    @State private var pairingId: String?
-    @State private var pairingCode = false
+    @State private var path: [PairingRequest] = []
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    if store.isScanning {
-                        HStack(spacing: 10) {
-                            ProgressView().tint(SSTheme.accent)
-                            Text("Looking for Roku TVs…")
-                                .font(.subheadline)
-                                .foregroundStyle(SSTheme.dim)
-                        }
-                        .listRowBackground(SSTheme.card.opacity(0.35))
-                    } else if store.discovered.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("No TV found yet")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(SSTheme.text)
-                            Text("Open the StandbySync channel on the TV, keep it on the pairing screen, and make sure the phone and TV are on the same Wi-Fi.")
-                                .font(.caption)
-                                .foregroundStyle(SSTheme.dim)
-                        }
-                        .padding(.vertical, 4)
-                        .listRowBackground(SSTheme.card.opacity(0.35))
-                    } else {
-                        ForEach(store.discovered) { roku in
-                            Button {
-                                Task { await pair(roku) }
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "tv")
-                                        .font(.title3)
-                                        .foregroundStyle(SSTheme.accent)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(roku.name)
-                                            .foregroundStyle(SSTheme.text)
-                                        Text("\(roku.model) · \(roku.ip)")
-                                            .font(.caption)
-                                            .foregroundStyle(SSTheme.faint)
-                                    }
-                                    Spacer()
-                                    if pairingId == roku.id {
-                                        ProgressView().tint(SSTheme.accent)
-                                    } else {
-                                        Text("Pair")
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(SSTheme.accent)
-                                    }
-                                }
-                            }
-                            .listRowBackground(SSTheme.card.opacity(0.35))
-                        }
-                    }
-                } header: {
-                    Text("Nearby Rokus")
-                } footer: {
-                    Text("One-tap pairing reads the TV's serial on your local network, so the TV must be showing the StandbySync channel.")
-                        .font(.caption)
-                }
-
-                Section {
-                    Button {
-                        Task { await store.scanForRokus() }
-                    } label: {
-                        Label("Scan again", systemImage: "arrow.clockwise")
-                            .foregroundStyle(SSTheme.accent)
-                    }
-                    .disabled(store.isScanning)
-                    .listRowBackground(SSTheme.card.opacity(0.35))
-                }
-
-                Section {
-                    TextField("6-digit code", text: $code)
-                        .keyboardType(.numberPad)
-                        .textContentType(.oneTimeCode)
-                        .onChange(of: code) { _, value in
-                            code = String(value.filter(\.isNumber).prefix(6))
-                        }
-                    Button {
-                        Task { await pairWithCode() }
-                    } label: {
-                        HStack {
-                            Text("Pair with code")
-                            Spacer()
-                            if pairingCode { ProgressView().tint(SSTheme.accent) }
-                        }
-                        .foregroundStyle(code.count == 6 ? SSTheme.accent : SSTheme.faint)
-                    }
-                    .disabled(code.count != 6 || pairingCode)
-                    .listRowBackground(SSTheme.card.opacity(0.35))
-                } header: {
-                    Text("Pairing code")
-                } footer: {
-                    Text("The code is shown on the TV. It expires after ten minutes.")
-                        .font(.caption)
-                }
+        NavigationStack(path: $path) {
+            PairingRequestList { request in
+                path.append(request)
             }
-            .scrollContentBackground(.hidden)
-            .background(SSTheme.bg.ignoresSafeArea())
-            .navigationTitle("Add device")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-            }
-            .task {
-                if store.discovered.isEmpty {
-                    await store.scanForRokus()
-                }
+            .navigationDestination(for: PairingRequest.self) { request in
+                PairingPinView(request: request, onPaired: onPaired)
             }
         }
         .preferredColorScheme(.dark)
     }
+}
 
-    private func pair(_ roku: DiscoveredRoku) async {
-        pairingId = roku.id
-        await store.pair(roku)
-        pairingId = nil
-        if store.errorMessage == nil { dismiss() }
+/// Step 1 of Add device: live list of TVs that have registered and are waiting
+/// for a PIN. The list refreshes every three seconds while the sheet is open.
+struct PairingRequestList: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    var onSelect: (PairingRequest) -> Void
+
+    @State private var didLoad = false
+
+    var body: some View {
+        List {
+            Section {
+                if store.pairingRequests.isEmpty {
+                    HStack(alignment: .top, spacing: 12) {
+                        ProgressView()
+                            .tint(SSTheme.accent)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(didLoad ? "Listening for pairing requests…" : "Looking for your TV…")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(SSTheme.text)
+                            Text("Open the StandbySync channel on your Roku and leave it on the pairing screen. The TV will show a six-digit PIN.")
+                                .font(.caption)
+                                .foregroundStyle(SSTheme.dim)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(SSTheme.card.opacity(0.35))
+                } else {
+                    ForEach(store.pairingRequests) { request in
+                        Button {
+                            onSelect(request)
+                        } label: {
+                            requestRow(request)
+                        }
+                        .listRowBackground(SSTheme.card.opacity(0.35))
+                    }
+                }
+            } header: {
+                Text("Pairing requests")
+            } footer: {
+                if let error = store.pairingRequestsError {
+                    Text("Can't reach StandbySync: \(error)")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                } else {
+                    Text("This list updates live. A TV only appears while the StandbySync channel is open.")
+                        .font(.caption)
+                }
+            }
+
+            Section {
+                Button {
+                    Task { await store.refreshPairingRequests() }
+                } label: {
+                    Label("Scan again", systemImage: "arrow.clockwise")
+                        .foregroundStyle(SSTheme.accent)
+                }
+                .listRowBackground(SSTheme.card.opacity(0.35))
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(SSTheme.bg.ignoresSafeArea())
+        .navigationTitle("Add device")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close") { dismiss() }
+            }
+        }
+        .refreshable {
+            await store.refreshPairingRequests()
+        }
+        .task {
+            await poll()
+        }
     }
 
-    private func pairWithCode() async {
-        pairingCode = true
-        await store.pair(code: code)
-        pairingCode = false
-        if store.errorMessage == nil { dismiss() }
+    private func poll() async {
+        await store.refreshPairingRequests()
+        didLoad = true
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(3))
+            if Task.isCancelled { break }
+            await store.refreshPairingRequests()
+        }
+    }
+
+    private func requestRow(_ request: PairingRequest) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(SSTheme.accent.opacity(0.15))
+                    .frame(width: 42, height: 42)
+                Image(systemName: "tv")
+                    .foregroundStyle(SSTheme.accent)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(request.deviceName)
+                    .foregroundStyle(SSTheme.text)
+                Text("Pairing request found")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(SSTheme.ok)
+                Text("\(request.displayModel) · \(request.seenText) · Room \(request.roomCode ?? "—")")
+                    .font(.caption2)
+                    .foregroundStyle(SSTheme.faint)
+            }
+
+            Spacer()
+
+            Text("Pair")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(SSTheme.accent)
+            Image(systemName: "chevron.right")
+                .font(.caption2)
+                .foregroundStyle(SSTheme.faint)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Step 2 of Add device: the screen that asks for the PIN shown on the TV. It is
+/// pushed after the request list, so Back returns to the other waiting TVs.
+struct PairingPinView: View {
+    let request: PairingRequest
+    var onPaired: () -> Void
+
+    @EnvironmentObject private var store: AppStore
+
+    @State private var code = ""
+    @State private var isConnecting = false
+    @State private var error: String?
+    @FocusState private var pinFocused: Bool
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .fill(SSTheme.accent.opacity(0.15))
+                            .frame(width: 46, height: 46)
+                        Image(systemName: "tv")
+                            .font(.title3)
+                            .foregroundStyle(SSTheme.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(request.deviceName)
+                            .font(.headline)
+                            .foregroundStyle(SSTheme.text)
+                        Text(request.displayModel)
+                            .font(.caption)
+                            .foregroundStyle(SSTheme.dim)
+                    }
+                }
+                .padding(.vertical, 2)
+                .listRowBackground(SSTheme.card.opacity(0.35))
+            }
+
+            Section {
+                TextField("000000", text: $code)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    .font(.system(size: 34, weight: .semibold, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .focused($pinFocused)
+                    .onChange(of: code) { _, value in
+                        code = String(value.filter(\.isNumber).prefix(6))
+                    }
+                    .padding(.vertical, 6)
+                    .listRowBackground(SSTheme.card.opacity(0.35))
+
+                if let error {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .listRowBackground(SSTheme.card.opacity(0.35))
+                }
+            } header: {
+                Text("Six-digit PIN")
+            } footer: {
+                Text("The PIN is on your TV. If it has expired, restart the StandbySync channel to get a new one.")
+                    .font(.caption)
+            }
+
+            Section {
+                Button {
+                    Task { await connect() }
+                } label: {
+                    HStack {
+                        Text(isConnecting ? "Connecting…" : "Connect")
+                        Spacer()
+                        if isConnecting {
+                            ProgressView().tint(SSTheme.accent)
+                        }
+                    }
+                    .foregroundStyle(code.count == 6 ? SSTheme.accent : SSTheme.faint)
+                }
+                .disabled(code.count != 6 || isConnecting)
+                .listRowBackground(SSTheme.card.opacity(0.35))
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(SSTheme.bg.ignoresSafeArea())
+        .navigationTitle("Enter PIN")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                pinFocused = true
+            }
+        }
+    }
+
+    private func connect() async {
+        guard code.count == 6, !isConnecting else { return }
+        isConnecting = true
+        error = nil
+        let paired = await store.pair(request: request, code: code)
+        isConnecting = false
+        if paired {
+            onPaired()
+        } else {
+            error = store.errorMessage ?? "Could not pair. Check the PIN and try again."
+        }
     }
 }

@@ -125,7 +125,22 @@ sub onRefresh(evt as object)
         m.task = invalid
     end if
     resp = evt.getData()
-    if resp = invalid or not resp.ok or resp.data = invalid then return
+    if resp = invalid then return
+
+    if not resp.ok then
+        ' The row can disappear when the owner unpairs from the phone. Register
+        ' again so the TV returns to a pairing PIN instead of showing a stale
+        ' group that can no longer be updated.
+        if resp.error <> invalid and Instr(resp.error, "device not registered") > 0 then
+            m.state = invalid
+            m.code = ""
+            renderWaiting()
+            bootstrap()
+        end if
+        return
+    end if
+
+    if resp.data = invalid then return
     storeSetJson(m.store, "last_state", resp.data)
     renderState(resp.data)
 end sub
@@ -335,13 +350,32 @@ sub renderWaiting()
     cx = 0.0
     w = 1920.0
 
-    m.board.appendChild(makeLabel("StandbySync", cx, 300, w, 90, 78, &hE8EEF8FF, "center", "center", true))
-    m.board.appendChild(makeLabel("Open the iPhone app and tap Add Device", cx, 400, w, 44, 34,
-                                  &h8FA3BFFF, "center", "center", false))
+    paired = (m.state <> invalid and m.state.paired = true)
+    hasCode = (m.code <> "" and not paired)
 
-    if m.code <> "" then
-        m.board.appendChild(makeLabel(m.code, cx, 490, w, 150, 130, &hF2C14EFF, "center", "center", true))
-        m.board.appendChild(makeLabel("Room " + m.room, cx, 650, w, 40, 28, &h5C6F8AFF, "center", "center", false))
+    m.board.appendChild(makeLabel("StandbySync", cx, 230, w, 90, 78, &hE8EEF8FF, "center", "center", true))
+
+    if paired then
+        m.board.appendChild(makeLabel("This TV is paired", cx, 340, w, 50, 40,
+                                      &h3DDC97FF, "center", "center", false))
+        m.board.appendChild(makeLabel("Choose a Standby Group in the app", cx, 402, w, 40, 30,
+                                      &h8FA3BFFF, "center", "center", false))
+        m.board.appendChild(makeLabel("Your group will appear here automatically", cx, 520, w, 36, 26,
+                                      &h5C6F8AFF, "center", "center", false))
+    else if hasCode then
+        m.board.appendChild(makeLabel("This TV is ready to pair", cx, 330, w, 44, 34,
+                                      &h8FA3BFFF, "center", "center", false))
+        m.board.appendChild(makeLabel("On your phone: My Devices → Add device", cx, 384, w, 34, 26,
+                                      &h5C6F8AFF, "center", "center", false))
+        m.board.appendChild(makeLabel("Pairing request found", cx, 470, w, 40, 30,
+                                      &h3DDC97FF, "center", "center", false))
+        m.board.appendChild(makeLabel("Enter this PIN on your phone", cx, 520, w, 36, 26,
+                                      &h8FA3BFFF, "center", "center", false))
+        m.board.appendChild(makeLabel(m.code, cx, 570, w, 150, 130, &hF2C14EFF, "center", "center", true))
+        m.board.appendChild(makeLabel("Room " + m.room, cx, 740, w, 40, 28, &h5C6F8AFF, "center", "center", false))
+    else
+        m.board.appendChild(makeLabel("Connecting to StandbySync…", cx, 520, w, 40, 30,
+                                      &h8FA3BFFF, "center", "center", false))
     end if
 
     m.board.appendChild(makeLabel("standbysync", cx, 1000, w, 30, 22, &h34445CFF, "center", "center", false))
